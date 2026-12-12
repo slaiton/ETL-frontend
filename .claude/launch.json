@@ -4,8 +4,47 @@
     {
       "name": "etl-frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "etl-frontend-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--mode",
+        "localapi",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "etl-backend",
+      "runtimeExecutable": "C:\\Users\\Jhoan.Laiton\\proyectos\\ETL-backend\\venv\\Scripts\\python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "C:\\Users\\Jhoan.Laiton\\proyectos\\ETL-backend",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8010",
+        "--reload",
+        "--reload-dir",
+        "C:\\Users\\Jhoan.Laiton\\proyectos\\ETL-backend\\app",
+        "--reload-dir",
+        "C:\\Users\\Jhoan.Laiton\\proyectos\\ETL-backend\\etl"
+      ],
+      "port": 8010
     }
   ]
 }

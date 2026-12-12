@@ -1,5 +1,6 @@
 import { axiosClient } from "../shared/api/axiosClient";
 import { USER_PROFILE_KEY, type UserProfile } from "../shared/utils/userProfile";
+import { PROJECTS_STORAGE_KEY, type Project } from "../models/projects.model";
 
 interface LoginParams {
   user: string;
@@ -13,6 +14,8 @@ interface AuthResponse {
   permissions?: string[];
   home_page?: string;
   user?: UserProfile;
+  /** Proyectos a los que tiene acceso (ausente en backends anteriores) */
+  projects?: Project[];
 }
 
 export const authenticateUser = async (
@@ -43,5 +46,6 @@ export const logout = () => {
   localStorage.removeItem("permissions");
   localStorage.removeItem("home_page");
   localStorage.removeItem(USER_PROFILE_KEY);
+  localStorage.removeItem(PROJECTS_STORAGE_KEY);
   window.location.href = "/login";
 };

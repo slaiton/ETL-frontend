@@ -10,6 +10,10 @@ export interface User {
   /** Cliente asociado (beneficiario de pólizas); null = usuario interno */
   client_id?: number | null;
   client_name?: string | null;
+  /** true = todos los proyectos, incluidos los que se agreguen después */
+  all_projects?: boolean;
+  /** Proyectos asignados (cuando no tiene todos) */
+  project_codes?: string[];
 }
 
 /** Cliente asignable a un usuario */
@@ -37,4 +41,6 @@ export interface UpdateUserPayload {
   role_id?: number;
   /** null desasocia el cliente */
   client_id?: number | null;
+  all_projects?: boolean;
+  project_codes?: string[];
 }

@@ -3,6 +3,12 @@ import { authenticateUser } from "../../api/auth";
 import type { ModuleKey } from "../../models/roles.model";
 import { getHomePath } from "../../models/roles.model";
 import {
+  LEGACY_PROJECTS,
+  MODULE_PROJECT,
+  PROJECTS_STORAGE_KEY,
+  type Project,
+} from "../../models/projects.model";
+import {
   USER_PROFILE_KEY,
   readStoredProfile,
   type UserProfile,
@@ -15,10 +21,25 @@ interface AuthContextType {
   permissions: ModuleKey[];
   homePage: string;
   user: UserProfile | null;
-  /** Con varios módulos basta con tener acceso a alguno */
+  /** Proyectos (plataformas de datos) a los que tiene acceso */
+  projects: Project[];
+  hasProject: (code: string) => boolean;
+  /** Rol con el módulo Y, si el módulo es de un proyecto, acceso a ese proyecto.
+   *  Con varios módulos basta con tener acceso a alguno */
   hasAccess: (module: ModuleKey | readonly ModuleKey[]) => boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+}
+
+/** Proyectos guardados; una sesión iniciada antes de los proyectos ve solo trayectos */
+function readStoredProjects(): Project[] {
+  try {
+    const raw = localStorage.getItem(PROJECTS_STORAGE_KEY);
+    if (raw) return JSON.parse(raw) as Project[];
+  } catch {
+    /* valor corrupto: se usa el acceso por defecto */
+  }
+  return LEGACY_PROJECTS;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -30,6 +51,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [permissions, setPermissions] = useState<ModuleKey[]>([]);
   const [homePage, setHomePage] = useState<string>("/home");
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
 
   useEffect(() => {
     const token = localStorage.getItem("auth_token");
@@ -42,6 +64,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setPermissions(storedPerms ? (JSON.parse(storedPerms) as ModuleKey[]) : []);
     setHomePage(storedHome ?? "/home");
     setUser(token ? readStoredProfile() : null);
+    setProjects(token ? readStoredProjects() : []);
     setIsLoading(false);
   }, []);
 
@@ -56,6 +79,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     const homePath = getHomePath(homeKey);
     // El backend envía el perfil; si es una versión anterior, se usa el login.
     const profile: UserProfile = result.user ?? { email: login };
+    // Backend sin proyectos (versión anterior): mismo acceso que antes, solo trayectos
+    const userProjects: Project[] = result.projects ?? LEGACY_PROJECTS;
 
     localStorage.setItem("auth_token", result.access_token);
     localStorage.setItem("user", login);
@@ -63,12 +88,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     if (role !== null) localStorage.setItem("role_id", String(role));
     localStorage.setItem("permissions", JSON.stringify(perms));
     localStorage.setItem("home_page", homePath);
+    localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(userProjects));
 
     setIsAuthenticated(true);
     setRoleId(role);
     setPermissions(perms);
     setHomePage(homePath);
     setUser(profile);
+    setProjects(userProjects);
   };
 
   const logout = () => {
@@ -78,20 +105,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     localStorage.removeItem("role_id");
     localStorage.removeItem("permissions");
     localStorage.removeItem("home_page");
+    localStorage.removeItem(PROJECTS_STORAGE_KEY);
     setIsAuthenticated(false);
     setRoleId(null);
     setPermissions([]);
     setHomePage("/home");
     setUser(null);
+    setProjects([]);
+  };
+
+  const hasProject = (code: string) => projects.some((p) => p.code === code);
+
+  const canUse = (m: ModuleKey) => {
+    const project = MODULE_PROJECT[m];
+    return permissions.includes(m) && (!project || hasProject(project));
   };
 
   const hasAccess = (module: ModuleKey | readonly ModuleKey[]) =>
-    typeof module === "string"
-      ? permissions.includes(module)
-      : module.some((m) => permissions.includes(m));
+    typeof module === "string" ? canUse(module) : module.some(canUse);
 
   return (
-    <AuthContext.Provider value={{ isAuthenticated, isLoading, roleId, permissions, homePage, user, hasAccess, login, logout }}>
+    <AuthContext.Provider value={{ isAuthenticated, isLoading, roleId, permissions, homePage, user, projects, hasProject, hasAccess, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

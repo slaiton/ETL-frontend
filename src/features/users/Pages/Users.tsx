@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Users as UsersIcon, Plus, Pencil, Trash2, X, Check, Building2 } from "lucide-react";
+import { Users as UsersIcon, Plus, Pencil, Trash2, X, Check, Building2, Layers } from "lucide-react";
 import { useUsers } from "../hooks/useUsers";
-import { createUser, updateUser, deleteUser, getClients } from "../../../api/users";
+import { createUser, updateUser, deleteUser, getClients, getProjects } from "../../../api/users";
 import { getRoles } from "../../../api/roles";
 import type { User, CreateUserPayload, UpdateUserPayload, ClientOption } from "../../../models/users.model";
 import type { Role } from "../../../models/roles.model";
+import { PROJECT_TRAYECTOS, type Project } from "../../../models/projects.model";
 import { C, ui, pill } from "../../../shared/styles/ui";
 
 /* ── Form state ──────────────────────────────────── */
@@ -12,9 +13,17 @@ const emptyForm = {
   first_name: "", last_name: "", phone: "", email: "", password: "", role_id: 1,
   /** "" = sin cliente (usuario interno) */
   client_id: "",
+  /** true = todos los proyectos, incluidos los futuros */
+  all_projects: false,
+  /** Igual que el backend: un usuario nuevo arranca con trayectos */
+  project_codes: [PROJECT_TRAYECTOS] as string[],
 };
 
 type FormState = typeof emptyForm;
+type FormValue = FormState[keyof FormState];
+
+const sameCodes = (a: string[], b: string[]) =>
+  a.length === b.length && [...a].sort().join() === [...b].sort().join();
 type Mode = "create" | "edit" | null;
 
 /* ── Avatar initials ─────────────────────────────── */
@@ -41,16 +50,24 @@ interface ModalProps {
   error: string;
   roles: Role[];
   clients: ClientOption[];
+  projects: Project[];
   /** Nombre del cliente actual, por si ya no aparece en el listado */
   currentClientName?: string | null;
-  onChange: (k: keyof FormState, v: string | number) => void;
+  onChange: (k: keyof FormState, v: FormValue) => void;
   onSubmit: () => void;
   onClose: () => void;
 }
 
 function UserModal({
-  mode, form, saving, error, roles, clients, currentClientName, onChange, onSubmit, onClose,
+  mode, form, saving, error, roles, clients, projects, currentClientName, onChange, onSubmit, onClose,
 }: ModalProps) {
+  const toggleProject = (code: string) =>
+    onChange(
+      "project_codes",
+      form.project_codes.includes(code)
+        ? form.project_codes.filter((c) => c !== code)
+        : [...form.project_codes, code],
+    );
   const missingCurrent =
     !!form.client_id && !clients.some((c) => String(c.client_id) === form.client_id);
   return (
@@ -108,6 +125,46 @@ function UserModal({
             </select>
             <span style={mo.fieldHint}>
               Clientes con pólizas de facturación. El cliente se muestra en el perfil del usuario.
+            </span>
+          </div>
+
+          {/* ── Proyectos ─────────────────────────── */}
+          <div style={{ ...mo.fieldGroup, gridColumn: "1 / -1" }}>
+            <label style={mo.fieldLabel}>Proyectos</label>
+            <label style={{ ...mo.projectOption, ...(form.all_projects ? mo.projectOptionOn : {}) }}>
+              <input
+                type="checkbox"
+                checked={form.all_projects}
+                onChange={(e) => onChange("all_projects", e.target.checked)}
+                style={mo.check}
+              />
+              <span>
+                <span style={mo.projectName}>Todos los proyectos</span>
+                <span style={mo.projectDesc}>Incluye los que se agreguen más adelante</span>
+              </span>
+            </label>
+            {!form.all_projects && (
+              <div style={mo.projectGrid}>
+                {projects.map((p) => {
+                  const on = form.project_codes.includes(p.code);
+                  return (
+                    <label key={p.code} style={{ ...mo.projectOption, ...(on ? mo.projectOptionOn : {}) }}>
+                      <input type="checkbox" checked={on} onChange={() => toggleProject(p.code)} style={mo.check} />
+                      <span>
+                        <span style={mo.projectName}>{p.name}</span>
+                        {p.description && <span style={mo.projectDesc}>{p.description}</span>}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            <span style={mo.fieldHint}>
+              {form.all_projects
+                ? "Verá los datos de todas las plataformas."
+                : form.project_codes.length === 0
+                  ? "Sin proyectos no verá datos: solo Inicio y lo administrativo que le dé su rol."
+                  : "El rol decide qué módulos ve; los proyectos, de qué plataformas ve datos."}
             </span>
           </div>
         </div>
@@ -176,6 +233,7 @@ export default function UsersPage() {
   const { users, loading, fetchUsers } = useUsers();
   const [roles, setRoles] = useState<Role[]>([]);
   const [clients, setClients] = useState<ClientOption[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [mode, setMode] = useState<Mode>(null);
   const [editTarget, setEditTarget] = useState<User | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
@@ -189,6 +247,7 @@ export default function UsersPage() {
     fetchUsers();
     getRoles().then(setRoles).catch(() => {});
     getClients().then(setClients);
+    getProjects().then(setProjects);
   }, [fetchUsers]);
 
   const openCreate = () => {
@@ -202,11 +261,13 @@ export default function UsersPage() {
     setForm({
       first_name: user.first_name,
       last_name: user.last_name,
-      phone: user.phone,
+      phone: user.phone ?? "",
       email: user.email,
       password: "",
       role_id: user.role_id,
       client_id: user.client_id ? String(user.client_id) : "",
+      all_projects: Boolean(user.all_projects),
+      project_codes: user.project_codes ?? [],
     });
     setFormError("");
     setEditTarget(user);
@@ -215,7 +276,7 @@ export default function UsersPage() {
 
   const closeModal = () => { setMode(null); setEditTarget(null); };
 
-  const handleChange = (k: keyof FormState, v: string | number) =>
+  const handleChange = (k: keyof FormState, v: FormValue) =>
     setForm((prev) => ({ ...prev, [k]: v }));
 
   const handleSubmit = async () => {
@@ -240,9 +301,15 @@ export default function UsersPage() {
           role_id: form.role_id,
         };
         const created = await createUser(payload);
-        // /register es público y no recibe cliente: se asigna con el PATCH protegido
-        if (form.client_id && created?.id) {
-          await updateUser(created.id, { client_id: Number(form.client_id) });
+        // /register es público y no recibe cliente ni proyectos: se asignan con el PATCH protegido
+        const extra: UpdateUserPayload = {};
+        if (form.client_id) extra.client_id = Number(form.client_id);
+        if (form.all_projects || !sameCodes(form.project_codes, emptyForm.project_codes)) {
+          extra.all_projects = form.all_projects;
+          extra.project_codes = form.project_codes;
+        }
+        if (created?.id && Object.keys(extra).length > 0) {
+          await updateUser(created.id, extra);
         }
       } else if (editTarget) {
         const payload: UpdateUserPayload = {
@@ -256,6 +323,14 @@ export default function UsersPage() {
         const originalClient = editTarget.client_id ? String(editTarget.client_id) : "";
         if (form.client_id !== originalClient) {
           payload.client_id = form.client_id ? Number(form.client_id) : null;
+        }
+        // Proyectos: solo si cambiaron
+        if (
+          form.all_projects !== Boolean(editTarget.all_projects) ||
+          !sameCodes(form.project_codes, editTarget.project_codes ?? [])
+        ) {
+          payload.all_projects = form.all_projects;
+          payload.project_codes = form.project_codes;
         }
         await updateUser(editTarget.id, payload);
       }
@@ -331,14 +406,15 @@ export default function UsersPage() {
               <th style={st.th}>Teléfono</th>
               <th style={st.th}>Rol</th>
               <th style={st.th}>Cliente</th>
+              <th style={st.th}>Proyectos</th>
               <th style={{ ...st.th, textAlign: "center" }}>Acciones</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} style={st.noData}>Cargando usuarios...</td></tr>
+              <tr><td colSpan={7} style={st.noData}>Cargando usuarios...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={6} style={st.noData}>
+              <tr><td colSpan={7} style={st.noData}>
                 {search ? `Sin resultados para "${search}"` : "No hay usuarios registrados"}
               </td></tr>
             ) : (
@@ -371,6 +447,9 @@ export default function UsersPage() {
                     ) : (
                       <span style={pill("neutral")}>Interno</span>
                     )}
+                  </td>
+                  <td style={st.td}>
+                    <ProjectChips user={user} projects={projects} />
                   </td>
                   <td style={{ ...st.td, textAlign: "center" }}>
                     <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
@@ -406,6 +485,7 @@ export default function UsersPage() {
           error={formError}
           roles={roles}
           clients={clients}
+          projects={projects}
           currentClientName={editTarget?.client_name}
           onChange={handleChange}
           onSubmit={handleSubmit}
@@ -421,6 +501,28 @@ export default function UsersPage() {
         />
       )}
     </div>
+  );
+}
+
+/* ── Proyectos de un usuario (tabla) ─────────────── */
+function ProjectChips({ user, projects }: { user: User; projects: Project[] }) {
+  if (user.all_projects) {
+    return (
+      <span style={{ ...pill("success"), display: "inline-flex", alignItems: "center", gap: 5 }}>
+        <Layers size={12} /> Todos
+      </span>
+    );
+  }
+  const codes = user.project_codes ?? [];
+  if (codes.length === 0) return <span style={pill("neutral")}>Ninguno</span>;
+  return (
+    <span style={{ display: "inline-flex", flexWrap: "wrap", gap: 6 }}>
+      {codes.map((code) => (
+        <span key={code} style={pill("primary")}>
+          {projects.find((p) => p.code === code)?.name ?? code}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -451,7 +553,7 @@ const st: Record<string, React.CSSProperties> = {
     cursor: "pointer", fontSize: 13, padding: "4px 0",
   },
   tableWrapper: ui.tableWrap,
-  table: { ...ui.table, minWidth: 780 },
+  table: { ...ui.table, minWidth: 900 },
   thead: {},
   th: ui.th,
   tr: {},
@@ -491,6 +593,15 @@ const mo: Record<string, React.CSSProperties> = {
   fieldLabel: ui.label,
   fieldHint: { fontSize: 11, color: C.faint },
   fieldInput: ui.input,
+  projectGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8 },
+  projectOption: {
+    display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px",
+    borderRadius: 10, border: `1px solid ${C.border}`, background: C.surface, cursor: "pointer",
+  },
+  projectOptionOn: { borderColor: C.primary, background: C.primaryTint },
+  projectName: { display: "block", fontSize: 13, fontWeight: 600, color: C.ink },
+  projectDesc: { display: "block", fontSize: 11, color: C.muted, marginTop: 2 },
+  check: { marginTop: 2, accentColor: C.primary as string, width: 15, height: 15, flexShrink: 0 },
   actions: { display: "flex", justifyContent: "flex-end", gap: 10 },
   btnCancel: ui.btnSecondary,
   btnSave: ui.btnPrimary,

@@ -1,5 +1,17 @@
 import { axiosClient } from "../shared/api/axiosClient";
 import type { ClientOption, CreateUserPayload, UpdateUserPayload, User } from "../models/users.model";
+import type { Project } from "../models/projects.model";
+
+/** Proyectos activos que se pueden asignar a un usuario */
+export async function getProjects(): Promise<Project[]> {
+  try {
+    const res = await axiosClient.get("/users/projects");
+    return res.data?.data ?? [];
+  } catch (error) {
+    console.error("❌ Error en getProjects:", error);
+    return [];
+  }
+}
 
 export async function getClients(): Promise<ClientOption[]> {
   try {

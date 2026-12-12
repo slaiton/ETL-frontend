@@ -3,10 +3,13 @@ import type { CertificatesResponse } from "../../../models/certificates.model";
 import type { PolicyOption } from "../../../api/certificates";
 import { getCertificates, getDashboardPolicies } from "../../../api/indicators";
 
-const today = new Date().toISOString().split("T")[0];
+/** Fecha local (no UTC: en Colombia, después de las 7 p. m. toISOString ya da "mañana") */
+const toISO = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = toISO(new Date());
 const firstDayOfMonth = new Date();
 firstDayOfMonth.setDate(1);
-const defaultStart = firstDayOfMonth.toISOString().split("T")[0];
+const defaultStart = toISO(firstDayOfMonth);
 
 export const initialDashboardData: CertificatesResponse = {
   invoices: {
