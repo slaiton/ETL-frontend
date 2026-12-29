@@ -59,6 +59,18 @@ export interface CertificateFilters {
   per_page?: number;
 }
 
+export async function getCertificateInvoicePdf(certificateId: number): Promise<Blob> {
+  const response = await axiosClient.get<Blob>(
+    `/certificates/${certificateId}/invoice/pdf`,
+    { responseType: "blob", suppressErrorNotification: true },
+  );
+  if (!(response.data instanceof Blob) || response.data.size === 0 ||
+    ["application/json", "text/html"].includes(response.data.type.split(";")[0])) {
+    throw new Error("Respuesta de factura inválida");
+  }
+  return response.data;
+}
+
 export async function getPolicyOptions(): Promise<PolicyOption[]> {
   try {
     const response = await axiosClient.get("/policies/");

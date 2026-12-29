@@ -17,6 +17,7 @@ import { C, ui, pill } from "../../../shared/styles/ui";
 import type { Certificate } from "../../../models/certificates.model";
 import { reportInvoice } from "../../../api/invoices";
 import { useCertificates } from "../hooks/useCertificates";
+import InvoiceDownloadButton from "../components/InvoiceDownloadButton";
 import { escapeCsvCell } from "../../../shared/utils/csv";
 import {
   getAllCertificates,
@@ -528,6 +529,7 @@ export default function Certificates() {
                 "Valor",
                 "Anulado",
                 "Descargar",
+                "Descargar factura",
                 "Enviar factura",
                 "Refrescar",
               ].map((h) => (
@@ -540,13 +542,13 @@ export default function Certificates() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={16} style={st.noData}>
+                <td colSpan={17} style={st.noData}>
                   Cargando...
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={16} style={st.noData}>
+                <td colSpan={17} style={st.noData}>
                   Sin resultados
                 </td>
               </tr>
@@ -604,6 +606,11 @@ export default function Certificates() {
                     >
                       Descargar
                     </button>
+                  </td>
+                  <td style={st.td}>
+                    {item.factus_bill_consecutive?.trim() ? (
+                      <InvoiceDownloadButton certificateId={item.id} buttonStyle={st.btnAction} />
+                    ) : "—"}
                   </td>
                   <td style={st.td}>
                     {!item.bill_url ? (

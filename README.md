@@ -14,6 +14,13 @@ Los nombres de tomador, asegurado, beneficiario, intermediario y cliente
 estarán disponibles después de desplegar el ajuste del backend y ejecutar un
 nuevo ciclo exitoso del ETL. La agrupación visual usa el nombre del cliente.
 
+## Descarga de facturas
+
+Las consultas de certificados ofrecen la descarga del PDF cuando existe un
+consecutivo de factura. La ruta de descarga debe estar desplegada en el
+backend. El backend valida el alcance y puede no ofrecer facturas compartidas
+con pólizas fuera del alcance del cliente.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
