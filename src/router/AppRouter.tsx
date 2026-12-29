@@ -7,6 +7,7 @@ import Reports from "../features/reports/Pages/Reports";
 import Certificates from "../features/certificates/Pages/Certificates";
 import CertificateCancellation from"../features/certificates/Pages/CertificateCancellation";
 import CertificatesBasic from "../features/certificates/Pages/CertificatesBasic";
+import Policies from "../features/policies/Pages/Policies";
 import UsersPage from "../features/users/Pages/Users";
 import RolesPage from "../features/roles/Pages/Roles";
 import Invoices from "../pages/Invoices";
@@ -39,6 +40,9 @@ export default function AppRouter() {
           />
           <Route path="/certificates/basic" element={
             <PrivateRoute module={["certificates_basic", "certificates"]}><CertificatesBasic /></PrivateRoute>
+          } />
+          <Route path="/policies" element={
+            <PrivateRoute module={["certificates_basic", "certificates"]}><Policies /></PrivateRoute>
           } />
           <Route path="/invoices" element={
             <PrivateRoute module="invoices"><Invoices /></PrivateRoute>

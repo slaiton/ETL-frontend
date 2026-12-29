@@ -55,7 +55,9 @@ export const setupInterceptors = () => {
         data?.message ||
         "Ocurrió un error inesperado";
 
-      notificationStore.error(message);
+      if (!error.config?.suppressErrorNotification) {
+        notificationStore.error(message);
+      }
 
       return Promise.reject(error);
     }
