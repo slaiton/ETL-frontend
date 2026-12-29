@@ -13,6 +13,7 @@ import RolesPage from "../features/roles/Pages/Roles";
 import Invoices from "../pages/Invoices";
 import Login from "../pages/Login";
 import Logout from "../pages/Logout";
+import { POLICIES_ACCESS_MODULES } from "../models/roles.model";
 
 export default function AppRouter() {
   return (
@@ -42,7 +43,7 @@ export default function AppRouter() {
             <PrivateRoute module={["certificates_basic", "certificates"]}><CertificatesBasic /></PrivateRoute>
           } />
           <Route path="/policies" element={
-            <PrivateRoute module={["certificates_basic", "certificates"]}><Policies /></PrivateRoute>
+            <PrivateRoute module={POLICIES_ACCESS_MODULES}><Policies /></PrivateRoute>
           } />
           <Route path="/invoices" element={
             <PrivateRoute module="invoices"><Invoices /></PrivateRoute>

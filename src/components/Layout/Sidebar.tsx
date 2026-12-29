@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../shared/context/AuthContext";
 import type { ModuleKey } from "../../models/roles.model";
+import { POLICIES_ACCESS_MODULES } from "../../models/roles.model";
 import BrandLogo from "../../shared/brand/BrandLogo";
 import { getFullName, getInitials } from "../../shared/utils/userProfile";
 import { useTheme } from "../../shared/theme/theme";
@@ -24,7 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Reportes",                  path: "/reports",                   Icon: TrendingUp,      module: "reports" },
   { label: "Certificados",              path: "/certificates",              Icon: FileText,        module: "certificates" },
   { label: "Certificados cliente",      path: "/certificates/basic",        Icon: FileSearch,      module: ["certificates_basic", "certificates"] },
-  { label: "Pólizas y coberturas",      path: "/policies",                  Icon: ClipboardList,    module: ["certificates_basic", "certificates"] },
+  { label: "Pólizas",                   path: "/policies",                  Icon: ClipboardList,    module: POLICIES_ACCESS_MODULES },
   { label: "Anulación de certificados", path: "/certificates/cancellation", Icon: FileX,           module: "certificates" },
   { label: "Facturas",                  path: "/invoices",                  Icon: Receipt,         module: "invoices" },
   { label: "Usuarios",                  path: "/users",                     Icon: Users,           module: "users" },

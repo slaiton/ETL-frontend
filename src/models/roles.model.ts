@@ -11,6 +11,8 @@ export const ALL_MODULES = [
 
 export type ModuleKey = (typeof ALL_MODULES)[number]["key"];
 
+export const POLICIES_ACCESS_MODULES = ["certificates_basic", "certificates"] as const satisfies readonly ModuleKey[];
+
 export const HOME_PAGE_OPTIONS = [
   { key: "home",         label: "Inicio",        path: "/home" },
   { key: "dashboard",    label: "Dashboard",     path: "/" },

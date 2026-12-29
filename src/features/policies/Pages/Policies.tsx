@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { ClipboardList, RefreshCw } from "lucide-react";
+import { Building2, ChevronDown, ClipboardList, FileText, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { getPolicyDetails, type PolicyDetail } from "../../../api/policies";
 import PageHeader from "../../../components/ui/PageHeader";
-import { C, ui } from "../../../shared/styles/ui";
+import { ui } from "../../../shared/styles/ui";
+import "./Policies.css";
 
 type Coverage = { name?: unknown; category?: unknown; limit?: unknown };
 type CoverageGroup = { typeId?: unknown; data: Coverage[] };
@@ -51,34 +52,93 @@ function coverageGroups(value: unknown): CoverageGroup[] {
 
 function Coverages({ value }: { value: unknown }) {
   const groups = coverageGroups(value);
-  if (!groups.length) return <p>Esta póliza no tiene coberturas disponibles</p>;
+  if (!groups.length) return <p className="policies__coverage-empty">Esta póliza no tiene coberturas disponibles</p>;
 
   return groups.map((group, index) => {
     const categories = new Map<string, Coverage[]>();
     group.data.forEach((coverage) => {
       const category = text(coverage.category);
-      categories.set(category, [...(categories.get(category) ?? []), coverage]);
+      const items = categories.get(category);
+      if (items) items.push(coverage);
+      else categories.set(category, [coverage]);
     });
     return (
-      <section key={index} style={{ marginTop: 16 }}>
-        <h4 style={{ margin: "0 0 8px", color: C.ink }}>
+      <section key={index} className="policies__coverage-group">
+        <h5>
           Grupo {index + 1} · Tipo ID: {text(group.typeId)}
-        </h4>
-        {[...categories.entries()].map(([category, items]) => (
-          <div key={category} style={{ marginBottom: 12 }}>
-            <strong>{category}</strong>
-            <ul style={{ paddingLeft: 20, margin: "6px 0" }}>
-              {items.map((item, itemIndex) => (
-                <li key={itemIndex} style={{ marginBottom: 6, overflowWrap: "anywhere" }}>
-                  {text(item.name)} — Categoría: {category} — Límite: {limitText(item.limit)}
-                </li>
+        </h5>
+        <div className="policies__table-scroll" role="region" aria-label={`Coberturas del grupo ${index + 1}`} tabIndex={0}>
+          <table className="policies__coverage-table" aria-label={`Coberturas del grupo ${index + 1}`}>
+            <thead><tr><th scope="col">Cobertura</th><th scope="col">Categoría</th><th scope="col">Límite</th></tr></thead>
+            <tbody>
+              {[...categories.values()].flat().map((item, itemIndex) => (
+                <tr key={itemIndex}><td>{text(item.name)}</td><td>{text(item.category)}</td><td>{limitText(item.limit)}</td></tr>
               ))}
-            </ul>
-          </div>
-        ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     );
   });
+}
+
+function DetailsTable({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <div className="policies__data-block">
+      <h4>{title}</h4>
+      <table className="policies__data-table" aria-label={title}>
+        <tbody>
+          {rows.map(([label, value]) => (
+            <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PolicyCard({ policy }: { policy: PolicyDetail }) {
+  const code = text(policy.external_code);
+  return (
+    <article className="policies__policy">
+      <div className="policies__policy-heading">
+        <div className="policies__policy-title">
+          <span className="policies__policy-icon"><FileText size={18} aria-hidden="true" /></span>
+          <div>
+            <span className="policies__eyebrow">Número de póliza</span>
+            <div className="policies__policy-identifiers">
+              <h3>Póliza: {code}</h3>
+              <span className="policies__policy-beneficiary">Beneficiario: {text(policy.beneficiary_name)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="policies__status"><span>Estado oficial</span><strong>{text(policy.status)}</strong></div>
+      </div>
+      <div className="policies__data-grid">
+        <DetailsTable title="Información de la póliza" rows={[
+          ["Consecutivo", text(policy.consecutive)],
+          ["Tipo de producto/póliza", text(policy.product_type_name)],
+          ["Fecha inicial", calendarDate(policy.start_at)],
+          ["Fecha de vencimiento", calendarDate(policy.end_at)],
+          ["Última sincronización", synchronizationDate(policy.synced_at)],
+        ]} />
+        <DetailsTable title="Personas y empresas" rows={[
+          ["Cliente", text(policy.customer_name)],
+          ["Tomador", text(policy.taker_name)],
+          ["Asegurado", text(policy.insured_name)],
+          ["Beneficiario", text(policy.beneficiary_name)],
+          ["Intermediario", text(policy.intermediary_name)],
+        ]} />
+      </div>
+      <details className="policies__coverage">
+        <summary aria-label={`Ver coberturas de la póliza ${code}`}>
+          <span><ShieldCheck size={17} aria-hidden="true" /> Ver coberturas</span>
+          <ChevronDown size={17} className="policies__chevron" aria-hidden="true" />
+        </summary>
+        <div className="policies__coverage-content"><Coverages value={policy.coverage} /></div>
+      </details>
+    </article>
+  );
 }
 
 export default function Policies() {
@@ -106,7 +166,8 @@ export default function Policies() {
   const filtered = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("es");
     return policies.filter((policy) =>
-      [policy.beneficiary_name, policy.external_code, policy.consecutive, policy.product_type_name, policy.status]
+      [policy.customer_name, policy.taker_name, policy.insured_name, policy.beneficiary_name,
+        policy.intermediary_name, policy.external_code, policy.consecutive, policy.product_type_name, policy.status]
         .some((value) => text(value).toLocaleLowerCase("es").includes(query)),
     ).sort((a, b) => {
       const first = calendarDate(a.end_at) === "Sin fecha" ? "" : String(a.end_at).slice(0, 10);
@@ -116,20 +177,32 @@ export default function Policies() {
     });
   }, [policies, search, sort]);
 
+  const clients = useMemo(() => {
+    const groups = new Map<string | null, PolicyDetail[]>();
+    filtered.forEach((policy) => {
+      const name = typeof policy.customer_name === "string" && policy.customer_name.trim()
+        ? policy.customer_name.trim() : null;
+      const group = groups.get(name);
+      if (group) group.push(policy);
+      else groups.set(name, [policy]);
+    });
+    return [...groups.entries()];
+  }, [filtered]);
+
   const refresh = () => setRevision((value) => value + 1);
 
   return (
-    <div className="app-page" style={ui.page}>
+    <div className="app-page policies" style={ui.page}>
       <PageHeader
         icon={<ClipboardList size={20} />}
         title="Pólizas y coberturas"
         subtitle="Información de la copia del DWH; no se actualiza en tiempo real."
         actions={<button type="button" style={ui.btnSecondary} onClick={refresh} disabled={loading}><RefreshCw size={15} /> Actualizar</button>}
       />
-      {loading && <p role="status">Cargando pólizas...</p>}
-      {!loading && error === "access" && <p role="alert">No tienes acceso a las pólizas.</p>}
+      {loading && <p role="status" className="policies__message">Cargando pólizas...</p>}
+      {!loading && error === "access" && <p role="alert" className="policies__message">No tienes acceso a las pólizas.</p>}
       {!loading && error === "general" && (
-        <div role="alert">
+        <div role="alert" className="policies__message">
           <p>No fue posible consultar las pólizas. Inténtalo nuevamente.</p>
           <button type="button" style={ui.btnSecondary} onClick={refresh}>Reintentar</button>
         </div>
@@ -137,13 +210,21 @@ export default function Policies() {
       {!loading && !error && (
         <>
           {policies.length > 0 && (
-            <div style={{ ...ui.card, padding: 16, marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 12 }}>
-              <div style={{ flex: "2 1 240px" }}>
-                <label htmlFor="policy-search" style={ui.label}>Buscar por empresa, número, tipo o estado</label>
-                <input id="policy-search" style={ui.input} value={search} onChange={(event) => setSearch(event.target.value)} />
+            <div className="policies__toolbar">
+              <div className="policies__toolbar-intro">
+                <span className="policies__eyebrow">Portafolio</span>
+                <strong>Pólizas por cliente</strong>
+                <span>Agrupadas por nombre de cliente</span>
               </div>
-              <div style={{ flex: "1 1 200px" }}>
-                <label htmlFor="policy-sort" style={ui.label}>Ordenar por vencimiento</label>
+              <div className="policies__field policies__search">
+                <label htmlFor="policy-search">Buscar por empresa, número, tipo o estado</label>
+                <div className="policies__search-input">
+                  <Search size={16} aria-hidden="true" />
+                  <input id="policy-search" style={ui.input} placeholder="Buscar póliza o participante" value={search} onChange={(event) => setSearch(event.target.value)} />
+                </div>
+              </div>
+              <div className="policies__field policies__sort">
+                <label htmlFor="policy-sort">Ordenar por vencimiento</label>
                 <select id="policy-sort" style={ui.input} value={sort} onChange={(event) => setSort(event.target.value)}>
                   <option value="ascending">Más próximo primero</option>
                   <option value="descending">Más lejano primero</option>
@@ -151,31 +232,29 @@ export default function Policies() {
               </div>
             </div>
           )}
-          {policies.length === 0 ? <p role="status">No hay pólizas disponibles.</p> : filtered.length === 0 ? (
-            <p role="status">Ninguna póliza coincide con la búsqueda.</p>
+          {policies.length === 0 ? <p role="status" className="policies__message">No hay pólizas disponibles.</p> : filtered.length === 0 ? (
+            <p role="status" className="policies__message">Ninguna póliza coincide con la búsqueda.</p>
           ) : (
-            <div style={{ display: "grid", gap: 12 }}>
-              {filtered.map((policy) => (
-                <article key={policy.policy_id} style={{ ...ui.card, padding: 18, overflowWrap: "anywhere" }}>
-                  <h2 style={{ margin: "0 0 12px", fontSize: 17, color: C.ink }}>Póliza: {text(policy.external_code)}</h2>
-                  <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 12, margin: 0 }}>
-                    {[
-                      ["Empresa beneficiaria", text(policy.beneficiary_name)],
-                      ["Consecutivo", text(policy.consecutive)],
-                      ["Tipo de producto/póliza", text(policy.product_type_name)],
-                      ["Estado oficial", text(policy.status)],
-                      ["Fecha inicial", calendarDate(policy.start_at)],
-                      ["Fecha de vencimiento", calendarDate(policy.end_at)],
-                      ["Última sincronización", synchronizationDate(policy.synced_at)],
-                    ].map(([label, value]) => (
-                      <div key={label}><dt style={ui.label}>{label}</dt><dd style={{ margin: "4px 0 0" }}>{value}</dd></div>
-                    ))}
-                  </dl>
-                  <details style={{ marginTop: 16 }}>
-                    <summary aria-label={`Ver coberturas de la póliza ${text(policy.external_code)}`} style={{ color: C.primaryStrong, cursor: "pointer", fontWeight: 600 }}>Ver coberturas</summary>
-                    <Coverages value={policy.coverage} />
-                  </details>
-                </article>
+            <div className="policies__results">
+              <div className="policies__results-heading">
+                <div><h2>Resultados</h2><p>Orden por vencimiento dentro de cada cliente</p></div>
+                <span>{filtered.length} {filtered.length === 1 ? "póliza" : "pólizas"}</span>
+              </div>
+              {clients.map(([name, clientPolicies]) => (
+                <section key={name === null ? "__sin_cliente__" : `cliente:${name}`} className="policies__client">
+                  <div className="policies__client-heading">
+                    <span className="policies__client-icon"><Building2 size={20} aria-hidden="true" /></span>
+                    <div className="policies__client-name">
+                      <span className="policies__eyebrow">Cliente</span>
+                      <h2>{name ?? "Sin información"}</h2>
+                      {name === null && <p>El cliente no está identificado en estas pólizas.</p>}
+                    </div>
+                    <span className="policies__client-count">{clientPolicies.length} {clientPolicies.length === 1 ? "póliza" : "pólizas"}</span>
+                  </div>
+                  <div className="policies__client-policies">
+                    {clientPolicies.map((policy) => <PolicyCard key={policy.policy_id} policy={policy} />)}
+                  </div>
+                </section>
               ))}
             </div>
           )}

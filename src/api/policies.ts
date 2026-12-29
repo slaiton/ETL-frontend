@@ -5,7 +5,11 @@ export interface PolicyDetail {
   external_code: string | null;
   consecutive: number | string | null;
   status: string | null;
+  taker_name?: string | null;
+  insured_name?: string | null;
   beneficiary_name: string | null;
+  intermediary_name?: string | null;
+  customer_name?: string | null;
   product_type_name: string | null;
   start_at: string | null;
   end_at: string | null;

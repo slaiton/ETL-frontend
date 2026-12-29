@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import {
   LayoutDashboard, TrendingUp, FileText, FileSearch, FileX,
-  Receipt, Users, ShieldCheck, Building2,
+  Receipt, Users, ShieldCheck, Building2, ClipboardList,
 } from "lucide-react";
 import { useAuth } from "../../../shared/context/AuthContext";
 import type { ModuleKey } from "../../../models/roles.model";
+import { POLICIES_ACCESS_MODULES } from "../../../models/roles.model";
 import { getFirstName } from "../../../shared/utils/userProfile";
 import "./Home.css";
 
@@ -37,6 +38,10 @@ const APPS: AppShortcut[] = [
   {
     module: ["certificates_basic", "certificates"], label: "Certificados cliente", desc: "Certificados de las pólizas del cliente",
     path: "/certificates/basic", Icon: FileSearch, accent: "#2DD4BF", accent2: "#0D9488",
+  },
+  {
+    module: POLICIES_ACCESS_MODULES, label: "Pólizas", desc: "Consulta de pólizas y coberturas",
+    path: "/policies", Icon: ClipboardList, accent: "#38BDF8", accent2: "#2563EB",
   },
   {
     module: "certificates_cancellation", label: "Anulación de certificados", desc: "Proceso de anulación de certificados",
