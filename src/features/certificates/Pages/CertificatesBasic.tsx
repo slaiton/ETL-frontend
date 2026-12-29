@@ -11,6 +11,7 @@ import PageHeader from "../../../components/ui/PageHeader";
 import { C, ui } from "../../../shared/styles/ui";
 import type { Certificate } from "../../../models/certificates.model";
 import { useCertificates } from "../hooks/useCertificates";
+import InvoiceDownloadButton from "../components/InvoiceDownloadButton";
 import { useAuth } from "../../../shared/context/AuthContext";
 import { escapeCsvCell } from "../../../shared/utils/csv";
 import {
@@ -371,6 +372,7 @@ export default function Certificates() {
                 "Valor",
                 "Anulado",
                 "Descargar",
+                "Descargar factura",
               ].map((h) => (
                 <th key={h} style={st.th}>
                   {h}
@@ -381,13 +383,13 @@ export default function Certificates() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={12} style={st.noData}>
+                <td colSpan={13} style={st.noData}>
                   Cargando...
                 </td>
               </tr>
             ) : data.length === 0 ? (
               <tr>
-                <td colSpan={12} style={st.noData}>
+                <td colSpan={13} style={st.noData}>
                   Sin resultados
                 </td>
               </tr>
@@ -426,6 +428,11 @@ export default function Certificates() {
                     >
                       Descargar
                     </button>
+                  </td>
+                  <td style={st.td}>
+                    {item.factus_bill_consecutive?.trim() ? (
+                      <InvoiceDownloadButton certificateId={item.id} buttonStyle={st.btnAction} />
+                    ) : "—"}
                   </td>
                 </tr>
               ))
