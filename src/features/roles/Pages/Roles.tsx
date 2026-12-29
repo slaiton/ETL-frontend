@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import {
   Shield, Plus, Pencil, Trash2, X, Check,
-  Home, FileText, TrendingUp, DollarSign, Users, LayoutGrid, Navigation,
+  Home, FileText, TrendingUp, DollarSign, Users, LayoutGrid, Navigation, ClipboardList,
 } from "lucide-react";
 import { getRoles, createRole, updateRole, deleteRole } from "../../../api/roles";
-import { ALL_MODULES, HOME_PAGE_OPTIONS } from "../../../models/roles.model";
+import { ALL_MODULES, HOME_PAGE_OPTIONS, POLICIES_ACCESS_MODULES } from "../../../models/roles.model";
 import type { Role, CreateRolePayload, ModuleKey } from "../../../models/roles.model";
 import { C, ui } from "../../../shared/styles/ui";
 
@@ -23,6 +23,8 @@ const MOD_ICON: Record<ModuleKey, React.ReactNode> = {
 /* ── Helpers ─────────────────────────────────────── */
 const ALL_KEYS = ALL_MODULES.map((m) => m.key);
 const isFullAccess = (perms: ModuleKey[]) => ALL_KEYS.every((k) => perms.includes(k));
+const hasPoliciesPermission = (perms: ModuleKey[]) => POLICIES_ACCESS_MODULES.some((key) => perms.includes(key));
+const policiesAccessNote = "Pólizas requiere el proyecto Trayectos y al menos uno de los permisos Certificados o Certificados cliente. No tiene un permiso independiente.";
 
 const homePageLabel = (key?: string) =>
   HOME_PAGE_OPTIONS.find(o => o.key === (key ?? "home"))?.label ?? "Inicio";
@@ -181,6 +183,9 @@ function RoleModal({
           <div style={{ marginTop: 10, fontSize: 12, color: C.muted, textAlign: "right" }}>
             {form.permissions.length} de {ALL_MODULES.length} módulos seleccionados
           </div>
+          <p style={{ marginTop: 10, fontSize: 12, color: C.muted }}>
+            {policiesAccessNote}
+          </p>
         </div>
 
         {/* Acciones */}
@@ -435,6 +440,15 @@ export default function RolesPage() {
                         </span>
                       );
                     })}
+                    {hasPoliciesPermission(role.permissions) && (
+                      <span title="Requiere también el proyecto Trayectos" style={{
+                        display: "inline-flex", alignItems: "center", gap: 4,
+                        background: colors.bg, color: colors.text, border: `1px solid ${colors.border}`,
+                        borderRadius: 999, padding: "3px 9px", fontSize: 12, fontWeight: 500,
+                      }}>
+                        <ClipboardList size={13} /> Pólizas (requiere Trayectos)
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -449,6 +463,7 @@ export default function RolesPage() {
           <p style={{ fontSize: 13, color: C.muted, marginBottom: 16 }}>
             Haz clic en una celda para activar o desactivar el permiso directamente.
           </p>
+          <p style={{ fontSize: 12, color: C.muted, marginBottom: 16 }}>{policiesAccessNote}</p>
           <div style={{ overflowX: "auto" }}>
             <table style={st.matrix}>
               <thead>
@@ -462,6 +477,12 @@ export default function RolesPage() {
                       </div>
                     </th>
                   ))}
+                  <th style={st.mth}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                      <span style={{ color: C.primaryStrong }}><ClipboardList size={13} /></span>
+                      <span>Pólizas</span>
+                    </div>
+                  </th>
                   <th style={st.mth}>Inicio</th>
                   <th style={st.mth}>Acciones</th>
                 </tr>
@@ -524,6 +545,10 @@ export default function RolesPage() {
                           </td>
                         );
                       })}
+
+                      <td style={{ ...st.mtd, ...st.mtdCell }} title="También requiere el proyecto Trayectos">
+                        {hasPoliciesPermission(role.permissions) ? "Con permiso" : "Sin permiso"}
+                      </td>
 
                       {/* Columna inicio */}
                       <td style={{ ...st.mtd, ...st.mtdCell }}>

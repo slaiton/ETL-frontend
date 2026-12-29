@@ -1,5 +1,19 @@
 # React + TypeScript + Vite
 
+## Pólizas y coberturas
+
+La vista consulta la copia del DWH, no información en tiempo real. Su acceso
+requiere el proyecto `trayectos` y el permiso `certificates` o
+`certificates_basic`; el backend determina las pólizas visibles. Actualizar
+vuelve a consultar la copia y no ejecuta el ETL. Para disponer de datos, el
+backend debe tener aplicadas las migraciones 017 y 018 y haber completado al
+menos un ciclo exitoso del ETL.
+El acceso rápido «Pólizas» aparece en Inicio con esas mismas condiciones. En
+Roles y permisos se muestra como acceso derivado, no como permiso independiente.
+Los nombres de tomador, asegurado, beneficiario, intermediario y cliente
+estarán disponibles después de desplegar el ajuste del backend y ejecutar un
+nuevo ciclo exitoso del ETL. La agrupación visual usa el nombre del cliente.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
